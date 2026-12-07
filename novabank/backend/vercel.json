@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "novabank/main.py": {
+      "maxDuration": 60,
+      "excludeFiles": "{tests/**,evals/**,data/**,.venv/**,app/**,**/__pycache__/**,**/*.md}"
+    }
+  }
+}

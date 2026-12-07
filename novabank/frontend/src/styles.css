@@ -1,0 +1,47 @@
+:root{--ink:#14213d;--muted:#5b6b82;--brand:#0f4c81;--brand2:#1b7f9e;--bg:#f2f5f9;--card:#fff;--line:#dde4ee;--ok:#1a7f4b;--bad:#c0392b;--warn:#b7791f}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(120deg,var(--brand),var(--brand2));color:#fff;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header h1{margin:0;font-size:20px}header .who{font-size:14px;display:flex;gap:12px;align-items:center}
+main{max-width:980px;margin:20px auto;padding:0 14px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tab{border:1px solid var(--line);background:#fff;padding:9px 14px;border-radius:8px;cursor:pointer;font-size:14px;color:var(--ink)}
+.tab.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:16px}
+.card h2{margin:0 0 4px;font-size:18px}.card p.sub{margin:0 0 14px;color:var(--muted);font-size:14px}
+label{display:block;font-size:13px;font-weight:600;margin:12px 0 4px}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font-size:15px;background:#fff;color:var(--ink);font-family:inherit}
+input[type=checkbox]{width:auto}
+button.btn{margin-top:14px;background:var(--brand);color:#fff;border:0;padding:10px 18px;border-radius:8px;font-size:15px;cursor:pointer}
+button.btn:hover{background:#0b3a63}button.btn:disabled{opacity:.5;cursor:default}
+button.btn.ok{background:var(--ok)}button.btn.bad{background:#fff;color:var(--bad);border:1px solid var(--bad)}
+button.link{background:none;border:0;color:var(--brand);cursor:pointer;padding:0;font-size:inherit;text-decoration:underline}
+header button.btn{margin:0;padding:6px 12px;background:rgba(255,255,255,.18);font-size:13px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:700px){.row{grid-template-columns:1fr}}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase}.num{text-align:right;font-variant-numeric:tabular-nums}
+.balance{font-size:32px;font-weight:700;margin:4px 0}
+.toast{padding:11px 14px;border-radius:8px;margin-bottom:14px;font-size:14px}
+.toast.ok{background:#e6f5ec;color:var(--ok);border:1px solid #b9e2c9}.toast.err{background:#fdeceb;color:var(--bad);border:1px solid #f3c2bd}
+.pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;background:#eaf1f8;color:var(--brand)}
+.in{color:var(--ok)}.out{color:var(--bad)}.hint{font-size:13px;color:var(--muted);margin-top:6px}
+.preview{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}.preview div{background:#f6f9fc;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:13px}
+.center{max-width:430px;margin:30px auto}
+.chat{display:flex;flex-direction:column;gap:8px;height:340px;overflow-y:auto;background:#f6f9fc;border:1px solid var(--line);border-radius:10px;padding:12px}
+.msg{max-width:82%;padding:9px 12px;border-radius:12px;font-size:14px;white-space:pre-wrap;line-height:1.4}
+.msg.user{align-self:flex-end;background:var(--brand);color:#fff}.msg.bot{align-self:flex-start;background:#fff;border:1px solid var(--line)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.chips button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:5px 11px;font-size:13px;cursor:pointer}
+.chatbox{display:flex;gap:8px;margin-top:10px}.chatbox input{flex:1}.chatbox button{margin:0}
+.approval{border:2px solid var(--warn);background:#fffaf0;border-radius:12px;padding:16px;margin-bottom:14px}
+.approval h3{margin:0 0 6px;font-size:16px}.approval .actions{display:flex;gap:10px}
+.contract{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px;font-family:ui-monospace,Menlo,monospace;font-size:12.5px;white-space:pre-wrap;max-height:260px;overflow:auto}
+.badge{font-size:11px;padding:2px 7px;border-radius:99px;background:#e6f5ec;color:var(--ok)}
+.fraud-banner.has-open{border:2px solid var(--bad);background:#fff5f4}
+.fraud-card{border:1px solid #f0c4be;background:#fff;border-radius:10px;padding:12px 14px;margin:10px 0}
+.fraud-card.medium{border-color:#ecd49a}
+.fraud-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.reasons{margin:8px 0 0 18px;padding:0;font-size:14px}
+.fraud-card .actions{display:flex;gap:10px;flex-wrap:wrap}
+.risk{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;text-transform:uppercase}
+.risk.high{background:#fdeceb;color:var(--bad)}.risk.medium{background:#fff4dc;color:var(--warn)}
+tr.flagged td{background:#fff8f7}
