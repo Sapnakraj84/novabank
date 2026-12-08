@@ -8,20 +8,21 @@ from fastapi.testclient import TestClient
 from novabank.api.app import create_app
 from novabank.api.deps import client_ip
 from novabank.config import Settings
-from novabank.errors import RateLimited, UploadRejected
+from novabank.errors import RateLimited, ServiceUnavailable, UploadRejected
 from novabank.infra.db import POSTGRES_SCHEMA, Database
 from novabank.infra.redis_throttle import RedisLoginThrottle
 from novabank.infra.security import load_secret
 from novabank.services.container import build_services
 from novabank.uploads.scanner import HttpScanRule, ScanContext, UploadScanner
-from novabank.uploads.storage import BlobFileStore, InMemoryFileStore
+from novabank.uploads.storage import BlobFileStore, InMemoryFileStore, SupabaseFileStore
 
 PROD = {
+    "SUPABASE_URL": "https://abc.supabase.co",
+    "SUPABASE_SERVICE_ROLE_KEY": "svc",
     "NOVABANK_ENV": "production",
     "NOVABANK_SECRET": "s" * 40,
     "DATABASE_URL": "postgresql://u:p@h/db",
     "REDIS_URL": "redis://h:6379",
-    "BLOB_READ_WRITE_TOKEN": "tok",
     "SCANNER_URL": "https://scan.example",
     "ORIGIN_SECRET": "o" * 32,
 }
@@ -42,13 +43,19 @@ def test_production_config_is_valid_and_safe_by_default(monkeypatch):
     assert s.max_opening_deposit_cents == 0 and s.max_upload_bytes == 4 * 1024 * 1024
 
 
-@pytest.mark.parametrize(
-    "missing", ["NOVABANK_SECRET", "DATABASE_URL", "REDIS_URL", "BLOB_READ_WRITE_TOKEN", "SCANNER_URL", "ORIGIN_SECRET"]
-)
+@pytest.mark.parametrize("missing", ["NOVABANK_SECRET", "DATABASE_URL", "REDIS_URL", "SCANNER_URL", "ORIGIN_SECRET"])
 def test_production_refuses_to_start_without_each_backing_service(monkeypatch, missing):
     prod_env(monkeypatch, **{missing: None})
     with pytest.raises(RuntimeError, match=missing):
         Settings.from_env()
+
+
+def test_production_needs_a_file_store_but_either_one_will_do(monkeypatch):
+    prod_env(monkeypatch, SUPABASE_URL=None)
+    with pytest.raises(RuntimeError, match="file store"):
+        Settings.from_env()
+    prod_env(monkeypatch, SUPABASE_URL=None, SUPABASE_SERVICE_ROLE_KEY=None, BLOB_READ_WRITE_TOKEN="tok")
+    assert Settings.from_env().blob_token == "tok"
 
 
 def test_production_rejects_demo_seeding_weak_secret_and_deposits(monkeypatch):
@@ -137,6 +144,52 @@ def test_container_picks_blob_store_when_token_set(tmp_path, monkeypatch):
     s = Settings(db_path=str(tmp_path / "b.db"), upload_dir=str(tmp_path / "u"), secret="x", blob_token="t")
     svc = build_services(s)
     assert type(svc.documents._store).__name__ == "BlobFileStore"
+
+
+def test_supabase_store_posts_private_non_overwriting_object():
+    seen = {}
+
+    def h(req):
+        seen.update(url=str(req.url), headers=dict(req.headers), body=req.content)
+        return httpx.Response(200, json={"Key": "uploads/abc.pdf"})
+
+    store = SupabaseFileStore(
+        "https://abc.supabase.co/", "svc", "uploads", client=httpx.Client(transport=httpx.MockTransport(h))
+    )
+    store.save("../../x/abc.pdf", b"data")
+    assert seen["url"] == "https://abc.supabase.co/storage/v1/object/uploads/abc.pdf"  # traversal stripped
+    assert seen["headers"]["x-upsert"] == "false" and seen["headers"]["authorization"] == "Bearer svc"
+    assert seen["headers"]["content-type"] == "application/octet-stream" and seen["body"] == b"data"
+
+
+@pytest.mark.parametrize("resp", [httpx.Response(400), httpx.Response(401), httpx.Response(409), httpx.Response(500)])
+def test_supabase_store_errors_are_raised_not_swallowed(resp):
+    store = SupabaseFileStore(
+        "https://x.supabase.co", "k", client=httpx.Client(transport=httpx.MockTransport(lambda r: resp))
+    )
+    with pytest.raises(ServiceUnavailable):
+        store.save("a.pdf", b"x")
+
+
+def test_supabase_store_network_failure_is_an_error():
+    def boom(req):
+        raise httpx.ConnectError("down")
+
+    store = SupabaseFileStore("https://x.supabase.co", "k", client=httpx.Client(transport=httpx.MockTransport(boom)))
+    with pytest.raises(ServiceUnavailable):
+        store.save("a.pdf", b"x")
+
+
+def test_container_prefers_supabase_when_configured(tmp_path):
+    s = Settings(
+        db_path=str(tmp_path / "s.db"),
+        upload_dir=str(tmp_path / "u"),
+        secret="x",
+        supabase_url="https://x.supabase.co",
+        supabase_service_key="k",
+        blob_token="t",
+    )
+    assert type(build_services(s).documents._store).__name__ == "SupabaseFileStore"
 
 
 # ---------------- HTTP scanner ----------------

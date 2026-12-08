@@ -39,6 +39,38 @@ class BlobFileStore:
         )
 
 
+class SupabaseFileStore:
+    """Production alternative: a *private* Supabase Storage bucket (service-role key, server side only).
+
+    Random names, never overwritten (x-upsert=false), no public URL is ever produced or returned.
+    A failed write raises, so the upload is refused rather than silently lost.
+    """
+
+    def __init__(self, url: str, service_key: str, bucket: str = "uploads", client=None):
+        self._base = f"{url.rstrip('/')}/storage/v1/object/{bucket}"
+        self._key, self._client = service_key, client
+
+    def save(self, stored_name: str, data: bytes) -> None:
+        import httpx
+
+        from ..errors import ServiceUnavailable
+
+        headers = {
+            "authorization": f"Bearer {self._key}",
+            "apikey": self._key,
+            "content-type": "application/octet-stream",  # never let a browser sniff or render it
+            "x-upsert": "false",
+        }
+        try:
+            r = (self._client or httpx).post(
+                f"{self._base}/{Path(stored_name).name}", content=data, headers=headers, timeout=20
+            )
+        except httpx.HTTPError:
+            raise ServiceUnavailable("File storage is unavailable; upload not saved.") from None
+        if r.status_code >= 300:
+            raise ServiceUnavailable("File storage rejected the upload; upload not saved.")
+
+
 class InMemoryFileStore:
     def __init__(self):
         self.files: dict[str, bytes] = {}

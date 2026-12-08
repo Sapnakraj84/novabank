@@ -37,6 +37,9 @@ class Settings:
     database_url: str | None = None  # postgres://... (Neon). If unset, SQLite at db_path (dev/test only)
     redis_url: str | None = None  # Upstash/Redis for the login throttle; in-memory if unset (dev/test only)
     blob_token: str | None = None  # Vercel Blob read/write token; local disk if unset (dev/test only)
+    supabase_url: str | None = None  # alternative file store: Supabase Storage (private bucket)
+    supabase_service_key: str | None = None
+    supabase_bucket: str = "uploads"
     scanner_url: str | None = None  # HTTPS malware-scan service; fail-closed when set
     scanner_token: str | None = None
     origin_secret: str | None = None  # shared with the web gateway; API refuses requests without it
@@ -70,6 +73,9 @@ class Settings:
             database_url=env.get("DATABASE_URL"),
             redis_url=env.get("REDIS_URL"),
             blob_token=env.get("BLOB_READ_WRITE_TOKEN"),
+            supabase_url=env.get("SUPABASE_URL"),
+            supabase_service_key=env.get("SUPABASE_SERVICE_ROLE_KEY"),
+            supabase_bucket=env.get("SUPABASE_BUCKET", "uploads"),
             scanner_url=env.get("SCANNER_URL"),
             scanner_token=env.get("SCANNER_TOKEN"),
             origin_secret=env.get("ORIGIN_SECRET"),
@@ -96,12 +102,15 @@ class Settings:
             "NOVABANK_SECRET": self.secret,
             "DATABASE_URL": self.database_url,
             "REDIS_URL": self.redis_url,
-            "BLOB_READ_WRITE_TOKEN": self.blob_token,
             "SCANNER_URL": self.scanner_url,
             "ORIGIN_SECRET": self.origin_secret,
         }
         missing = [k for k, v in required.items() if not v]
         problems = [f"missing {', '.join(missing)}"] if missing else []
+        if not (self.blob_token or (self.supabase_url and self.supabase_service_key)):
+            problems.append(
+                "missing a file store: set BLOB_READ_WRITE_TOKEN or SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY"
+            )
         if self.seed_demo:
             problems.append("demo seeding must be disabled")
         if self.secret and len(self.secret) < 32:

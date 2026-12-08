@@ -15,7 +15,7 @@ from ..infra.db import Database
 from ..infra.redis_throttle import RedisLoginThrottle
 from ..infra.security import HmacSigner, PasswordHasher, ScryptHasher, load_secret
 from ..uploads.scanner import UploadScanner
-from ..uploads.storage import BlobFileStore, FileStore, LocalFileStore
+from ..uploads.storage import BlobFileStore, FileStore, LocalFileStore, SupabaseFileStore
 from .account_service import AccountService
 from .approval_service import ApprovalService
 from .audit_service import AuditService
@@ -83,7 +83,12 @@ def build_services(
     )
     scanner = UploadScanner.default(s.max_upload_bytes, s.clamd_host, s.clamd_port, s.scanner_url, s.scanner_token)
     if store is None:
-        store = BlobFileStore() if s.blob_token else LocalFileStore(s.upload_dir)
+        if s.supabase_url and s.supabase_service_key:
+            store = SupabaseFileStore(s.supabase_url, s.supabase_service_key, s.supabase_bucket)
+        elif s.blob_token:
+            store = BlobFileStore()
+        else:
+            store = LocalFileStore(s.upload_dir)
     return Services(
         settings=s,
         db=db,
